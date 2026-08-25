@@ -1,0 +1,15 @@
+export const pathnames = {
+  login: "/auth/login",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
+  dashboard: "/",
+  profile: "/profile",
+  users: "/users",
+  createUser: "/users/create",
+  userDetails: (id: string) => `/users/${id}`,
+  updateUser: (id: string) => `/users/${id}/update`,
+  orders: "/orders",
+  orderDetails: (id: string) => `/orders/${id}`,
+  payments: "/payments",
+  paymentDetails: (id: string) => `/payments/${id}`,
+} as const;
