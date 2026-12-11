@@ -56,15 +56,9 @@ export class AuthService {
     userId: string,
     device: DeviceContext,
   ): Promise<Tokens> {
-    const session = await this.sessionService.createOrReplace(userId, device);
-    const tokens = await this.signTokens(userId, session.id);
-
-    await this.sessionService.storeRefreshToken(
-      session.id,
-      tokens.refresh_token,
+    return this.sessionService.issue(userId, device, (sessionId) =>
+      this.signTokens(userId, sessionId),
     );
-
-    return tokens;
   }
 
   async login(dto: LoginDto, device: DeviceContext): Promise<Tokens> {

@@ -16,6 +16,25 @@ import type { RequestWithId } from '../common/middlewares/request-logging.middle
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(private readonly loggerService: LoggerService) {}
 
+  private getHttpErrorCode(statusCode: number): ErrorCode {
+    switch (statusCode) {
+      case HttpStatus.UNAUTHORIZED:
+        return ErrorCode.UNAUTHORIZED;
+      case HttpStatus.FORBIDDEN:
+        return ErrorCode.FORBIDDEN;
+      case HttpStatus.NOT_FOUND:
+        return ErrorCode.ROUTE_NOT_FOUND;
+      case HttpStatus.PAYLOAD_TOO_LARGE:
+        return ErrorCode.PAYLOAD_TOO_LARGE;
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return ErrorCode.TOO_MANY_REQUESTS;
+      default:
+        return statusCode < HttpStatus.INTERNAL_SERVER_ERROR
+          ? ErrorCode.BAD_REQUEST
+          : ErrorCode.INTERNAL_SERVER_ERROR;
+    }
+  }
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -52,10 +71,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       return response.status(statusCode).json({
         statusCode,
         message: exception.message,
-        errorCode:
-          statusCode === HttpStatus.UNAUTHORIZED
-            ? ErrorCode.AUTH401_UNAUTHORIZED
-            : ErrorCode.INTERNAL_SERVER_ERROR,
+        errorCode: this.getHttpErrorCode(statusCode),
         timestamp: new Date().toISOString(),
         path,
         requestId,

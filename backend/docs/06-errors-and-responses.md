@@ -92,7 +92,14 @@ client silently, in whichever language the user is reading.
 
 The `AUTH401` prefix is load-bearing: the frontend http client treats any code
 starting with it as "do not attempt a token refresh", because refreshing cannot
-fix a suspended or revoked account.
+fix a suspended or revoked account. A plain expired or invalid access token is
+`UNAUTHORIZED`, which is the one 401 the client is allowed to refresh. Never give
+a framework 401 an `AUTH401_*` code, or expired access tokens stop refreshing.
+
+Errors Nest raises itself (unknown route, throttling, body too large) are mapped
+by status in `GlobalExceptionFilter`: `ROUTE_NOT_FOUND`, `TOO_MANY_REQUESTS`,
+`PAYLOAD_TOO_LARGE`, `FORBIDDEN`, `BAD_REQUEST`. Only real 5xx errors become
+`INTERNAL_SERVER_ERROR`.
 
 ## `BaseException`
 

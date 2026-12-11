@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
-  IsEnum,
+  IsIn,
   IsNotEmpty,
   IsString,
   Length,
@@ -10,6 +10,8 @@ import {
 } from 'class-validator';
 
 import { UserRole } from '../../common/enums/user.enums';
+
+const assignableRoles = [UserRole.MANAGER, UserRole.FINANCE];
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Amina Belkacem' })
@@ -34,7 +36,7 @@ export class CreateUserDto {
   @Matches(/[0-9]/, { message: 'password must contain a number' })
   password: string;
 
-  @ApiProperty({ enum: UserRole, example: UserRole.MANAGER })
-  @IsEnum(UserRole, { message: 'role must be a valid role' })
+  @ApiProperty({ enum: assignableRoles, example: UserRole.MANAGER })
+  @IsIn(assignableRoles, { message: 'role must be a valid role' })
   role: UserRole;
 }
