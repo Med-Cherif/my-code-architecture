@@ -63,18 +63,28 @@ export class UsersService {
     }
   }
 
-  private validateModifiable(user: User) {
+  private validateModifiable(user: User, actorId: string) {
     if (user.role === UserRole.OWNER) {
       throw new UserCannotBeModifiedException(
         'The owner account cannot be modified this way',
       );
     }
+
+    if (user.id === actorId) {
+      throw new UserCannotBeModifiedException(
+        'Users cannot modify their own account this way',
+      );
+    }
   }
 
-  private async updateStatus(userId: string, status: UserStatus) {
+  private async updateStatus(
+    userId: string,
+    actorId: string,
+    status: UserStatus,
+  ) {
     const user = await this.getDetails({ where: { id: userId } });
 
-    this.validateModifiable(user);
+    this.validateModifiable(user, actorId);
 
     const instance = this.userRepository.create({ ...user, status });
     const updated = await this.userRepository.save(instance);
@@ -144,13 +154,13 @@ export class UsersService {
 
     await this.permissionsService.assignDefaultPermissions(user.id, user.role);
 
-    return user;
+    return this.getDetails({ where: { id: user.id } });
   }
 
-  async update(userId: string, data: UpdateUserDto) {
+  async update(userId: string, actorId: string, data: UpdateUserDto) {
     const user = await this.getDetails({ where: { id: userId } });
 
-    this.validateModifiable(user);
+    this.validateModifiable(user, actorId);
     await this.validateUniqueFields(data, userId);
 
     const instance = this.userRepository.create({ ...user, ...data });
@@ -158,18 +168,18 @@ export class UsersService {
     return this.userRepository.save(instance);
   }
 
-  suspend(userId: string) {
-    return this.updateStatus(userId, UserStatus.SUSPENDED);
+  suspend(userId: string, actorId: string) {
+    return this.updateStatus(userId, actorId, UserStatus.SUSPENDED);
   }
 
-  activate(userId: string) {
-    return this.updateStatus(userId, UserStatus.ACTIVE);
+  activate(userId: string, actorId: string) {
+    return this.updateStatus(userId, actorId, UserStatus.ACTIVE);
   }
 
-  async delete(userId: string) {
+  async delete(userId: string, actorId: string) {
     const user = await this.getDetails({ where: { id: userId } });
 
-    this.validateModifiable(user);
+    this.validateModifiable(user, actorId);
     await this.sessionService.revokeAllForUser(userId);
     await user.softRemove();
 

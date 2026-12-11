@@ -53,7 +53,7 @@ export class UserSuspendedException extends BaseException {
 export class UnauthorizedException extends BaseException {
   constructor() {
     super(
-      ErrorCode.AUTH401_UNAUTHORIZED,
+      ErrorCode.UNAUTHORIZED,
       'Unauthorized',
       HttpStatus.UNAUTHORIZED,
     );

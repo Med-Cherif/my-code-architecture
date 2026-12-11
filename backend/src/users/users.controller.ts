@@ -25,6 +25,7 @@ import {
   ApiSuspendUser,
   ApiUpdateUser,
 } from './docs/users.swagger';
+import { CurrentUserId } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../permissions/decorators/permissions.decorator';
 import { PermissionType } from '../permissions/permissions.constants';
 
@@ -73,18 +74,24 @@ export class UsersController {
   @Patch(':id/suspend')
   @ApiSuspendUser()
   @Permissions(PermissionType.USERS_EDIT)
-  async suspend(@Param('id', new ParseUUIDPipe()) id: string) {
+  async suspend(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUserId() actorId: string,
+  ) {
     return {
-      data: await this.usersService.suspend(id),
+      data: await this.usersService.suspend(id, actorId),
     };
   }
 
   @Patch(':id/activate')
   @ApiActivateUser()
   @Permissions(PermissionType.USERS_EDIT)
-  async activate(@Param('id', new ParseUUIDPipe()) id: string) {
+  async activate(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUserId() actorId: string,
+  ) {
     return {
-      data: await this.usersService.activate(id),
+      data: await this.usersService.activate(id, actorId),
     };
   }
 
@@ -93,19 +100,23 @@ export class UsersController {
   @Permissions(PermissionType.USERS_EDIT)
   async update(
     @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUserId() actorId: string,
     @Body() body: UpdateUserDto,
   ) {
     return {
-      data: await this.usersService.update(id, body),
+      data: await this.usersService.update(id, actorId, body),
     };
   }
 
   @Delete(':id')
   @ApiDeleteUser()
   @Permissions(PermissionType.USERS_EDIT)
-  async delete(@Param('id', new ParseUUIDPipe()) id: string) {
+  async delete(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUserId() actorId: string,
+  ) {
     return {
-      data: await this.usersService.delete(id),
+      data: await this.usersService.delete(id, actorId),
     };
   }
 }

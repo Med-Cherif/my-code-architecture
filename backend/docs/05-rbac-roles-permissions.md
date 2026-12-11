@@ -95,6 +95,12 @@ Without it, a manager holding `users:edit` could grant themselves
 `payments:edit` and become an owner in all but name. This is the standard hole in
 a self-service permission system.
 
+The same hole exists one level up, on the role itself. `CreateUserDto` only
+accepts `manager` and `finance` (`UpdateUserDto` inherits that), so no request
+can create or promote an owner. `UsersService.validateModifiable` also refuses
+any change a user makes to their own account through `/users`, so a manager
+cannot edit, suspend or delete themselves.
+
 ## Assignment replaces, it does not merge
 
 `PUT /permissions/users/:id` takes the **complete** intended set; anything

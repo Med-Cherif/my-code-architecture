@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as argon2 from 'argon2';
+import { randomUUID } from 'node:crypto';
 
 import { Session } from '../entity/session.entity';
 import { AppConfigService } from '../config/config.service';
 import { SessionExpiredException } from '../exceptions/common.exceptions';
 import type { DeviceContext } from '../auth/interfaces/device.interface';
+import type { Tokens } from '../auth/interfaces/jwt-payload.interface';
 
 @Injectable()
 export class SessionService {
@@ -16,38 +18,32 @@ export class SessionService {
     private readonly configService: AppConfigService,
   ) {}
 
-  async createOrReplace(
+  async issue(
     userId: string,
     device: DeviceContext,
-  ): Promise<Session> {
+    signTokens: (sessionId: string) => Promise<Tokens>,
+  ): Promise<Tokens> {
     const existing = await this.sessionRepository.findOne({
       where: { user: { id: userId }, deviceId: device.deviceId },
+      select: { id: true },
     });
 
-    const session =
-      existing ??
+    const sessionId = existing?.id ?? randomUUID();
+    const tokens = await signTokens(sessionId);
+
+    await this.sessionRepository.save(
       this.sessionRepository.create({
+        id: sessionId,
         user: { id: userId },
         deviceId: device.deviceId,
-      });
-
-    session.userAgent = device.userAgent;
-    session.ipAddress = device.ipAddress;
-    session.lastActive = new Date();
-
-    session.refreshTokenHash = session.refreshTokenHash ?? 'pending';
-
-    return this.sessionRepository.save(session);
-  }
-
-  async storeRefreshToken(sessionId: string, refreshToken: string) {
-    await this.sessionRepository.update(
-      { id: sessionId },
-      {
-        refreshTokenHash: await argon2.hash(refreshToken),
+        userAgent: device.userAgent,
+        ipAddress: device.ipAddress,
         lastActive: new Date(),
-      },
+        refreshTokenHash: await argon2.hash(tokens.refresh_token),
+      }),
     );
+
+    return tokens;
   }
 
   async validateRefreshToken(
@@ -57,12 +53,17 @@ export class SessionService {
   ): Promise<Session> {
     const session = await this.sessionRepository.findOne({
       where: { id: sessionId, user: { id: userId } },
+      select: { id: true, lastActive: true, refreshTokenHash: true },
     });
 
     if (!session) throw new SessionExpiredException();
 
     const matches = await argon2.verify(session.refreshTokenHash, refreshToken);
-    if (!matches) throw new SessionExpiredException();
+
+    if (!matches) {
+      await this.sessionRepository.delete({ id: session.id });
+      throw new SessionExpiredException();
+    }
 
     const idleCutoff = new Date();
     idleCutoff.setMinutes(
@@ -88,6 +89,14 @@ export class SessionService {
   async listForUser(userId: string): Promise<Session[]> {
     return this.sessionRepository.find({
       where: { user: { id: userId } },
+      select: {
+        id: true,
+        deviceId: true,
+        userAgent: true,
+        ipAddress: true,
+        lastActive: true,
+        createdAt: true,
+      },
       order: { lastActive: 'DESC' },
     });
   }

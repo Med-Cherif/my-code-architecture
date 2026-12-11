@@ -45,7 +45,10 @@ The frontend switches on these exact strings to choose a translated message.
 Renaming one breaks the client silently. Add freely; rename never.
 
 The `AUTH401` prefix is load-bearing: the frontend http client treats any code
-starting with it as "do not attempt a token refresh".
+starting with it as "do not attempt a token refresh". A plain expired or
+invalid access token is `UNAUTHORIZED`, which is the one 401 the client is
+allowed to refresh. Never give a framework 401 an `AUTH401_*` code, or expired
+access tokens stop refreshing.
 
 ## Redaction is not optional
 

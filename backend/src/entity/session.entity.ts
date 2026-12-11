@@ -9,7 +9,7 @@ export class Session extends CoreEntity {
   @JoinColumn({ name: 'userId' })
   user: User;
 
-  @Column({ type: 'text' })
+  @Column({ type: 'text', select: false })
   refreshTokenHash: string;
 
   @Index()
